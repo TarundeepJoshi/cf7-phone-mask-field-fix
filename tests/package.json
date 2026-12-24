@@ -1,0 +1,12 @@
+{
+  "name": "cf7-phone-mask-field-tests",
+  "private": true,
+  "description": "Browser tests for the plugin on a temporary local WordPress (WordPress Playground).",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@wp-playground/cli": "3.1.72",
+    "puppeteer-core": "26.3.0"
+  }
+}

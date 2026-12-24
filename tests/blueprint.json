@@ -1,0 +1,19 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "login": true,
+  "constants": { "WP_DEBUG": true, "WP_DEBUG_LOG": "/wordpress/wp-content/test-logs/debug.log", "WP_DEBUG_DISPLAY": false },
+  "steps": [
+    {
+      "step": "installPlugin",
+      "pluginData": { "resource": "url", "url": "https://downloads.wordpress.org/plugin/contact-form-7.CF7_VERSION.zip" },
+      "options": { "activate": true }
+    },
+    { "step": "activatePlugin", "pluginPath": "cf7-phone-mask-field/cf7-phone-mask-field.php" },
+    {
+      "step": "writeFile",
+      "path": "/wordpress/setup-forms.php",
+      "data": "<?php\nrequire '/wordpress/wp-load.php';\n$forms = array(\n  'mask-required'    => '[mask* your-tel \"+_ (___) ___-__-__\" \"Your phone\"] [submit \"Send\"]',\n  'mask-optional'    => '[mask opt-tel \"___-___\"] [submit \"Send\"]',\n  'mask-autoclear'   => '[mask auto-tel autoclear \"___-___\"] [submit \"Send\"]',\n  'mask-typed-text'  => '[mask code type:text \"___-___\"] [submit \"Send\"]',\n);\nforeach ( $forms as $slug => $body ) {\n  $f = WPCF7_ContactForm::get_template( array( 'title' => $slug ) );\n  $f->set_properties( array( 'form' => $body, 'additional_settings' => 'demo_mode: on' ) );\n  $id = $f->save();\n  wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $slug, 'post_name' => $slug, 'post_content' => '[contact-form-7 id=\"' . $id . '\" title=\"' . $slug . '\"]' ) );\n}\nupdate_option( 'permalink_structure', '/%postname%/' );\nflush_rewrite_rules();\n"
+    },
+    { "step": "runPHP", "code": "<?php require '/wordpress/setup-forms.php';" }
+  ]
+}

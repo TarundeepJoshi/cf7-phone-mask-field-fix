@@ -2,8 +2,8 @@
 Contributors: heorhiiev
 Tags: Contact Form 7, Contact Form 7 phone, mask, mask field, phone field, telephone field, telephone, custom mask, custom mask field, cf7, contact form 7 mask field, contact form 7 phone mask, contact form 7 phone field, маска ввода, маска телефонного номера
 Requires at least: 4.0
-Tested up to: 5.6
-Stable tag: 1.4.2
+Tested up to: 7.2
+Stable tag: 1.4.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,3 +56,11 @@ Just install from your WordPress "Plugins > Add New" screen and all will be well
 
 = 1.4.1 =
 * Removed any character mask definition (".")
+
+= 1.4.3 =
+* Fixed: error messages show next to the field again (Contact Form 7 5.6 and later).
+* Fixed: phones show the number keypad again on PHP 8.
+* Fixed: the Placeholder box in the form-tag generator works again (Contact Form 7 6.0 and later).
+* Fixed: an underscore typed in the Placeholder box no longer replaces the mask.
+* Fixed: the field sends correct aria-required and aria-invalid values to screen readers.
+* Updated the form-tag generator to the version 2 format of Contact Form 7.

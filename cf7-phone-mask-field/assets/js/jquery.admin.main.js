@@ -19,7 +19,7 @@
                     var $codeInput = $('.code', $form);
                     
                     $codeInput.val(
-                        $codeInput.val().replace(']', ' "' + $placInput.val() + '"]')
+                        $codeInput.val().replace(']', ' "' + $placInput.val().replace(/_/g, '') + '"]')
                     );                    
                 }                
             }

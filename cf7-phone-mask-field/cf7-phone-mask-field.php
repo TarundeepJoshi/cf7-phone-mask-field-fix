@@ -2,7 +2,7 @@
 /*
 Plugin Name: Contact Form 7 - Phone mask field
 Description: This plugin adds a new field in which you can set the phone number entry mask or other to Contact Form 7.
-Version: 1.4.2
+Version: 1.4.3
 Author: Ruslan Heorhiiev
 Text Domain: cf7-phone-mask-field
 Domain Path: /assets/languages/
@@ -10,7 +10,7 @@ Domain Path: /assets/languages/
 Copyright © 2019 Ruslan Heorhiiev
 */
 
-if ( ! ABSPATH ) exit;
+if ( ! defined( 'ABSPATH' ) ) exit;
 
 define('WPCF7MF_MASK_NUMBER', '_');
 define('WPCF7MF_MASK_ANY',    ''); // empty
@@ -54,10 +54,19 @@ function wpcf7mf_admin_enqueue_scripts( $hook_suffix ) {
 	if ( false === strpos( $hook_suffix, 'wpcf7' ) ) {
 		return;
 	}
+
+	// Contact Form 7 6.0 and later
+	if ( class_exists( 'WPCF7_TagGeneratorGenerator' ) ) {
+		wp_enqueue_script(
+			'wpcf7mf-tag-generator',
+			plugins_url( 'assets/js/tag-generator.js', __FILE__ ), array(), '1.4.3', true
+		);
+		return;
+	}
     
  	wp_enqueue_script( 
         'wpcf7mf-admin', 
-        plugins_url( 'assets/js/jquery.admin.main.js', __FILE__ ), array('jquery'), '1.4', false 
+        plugins_url( 'assets/js/jquery.admin.main.js', __FILE__ ), array('jquery'), '1.4.3', false 
     );
 }
 
@@ -113,11 +122,18 @@ function wpcf7mf_mask_shortcode_handler( $tag ) {
         'tabindex'       => $tag->get_option( 'tabindex', 'int', true ),
         'maxlength'      => $tag->get_maxlength_option(),
         'minlength'      => $tag->get_minlength_option(),
-        'aria-required'  => (string)$tag->is_required(),
-        'aria-invalid'   => (string)$validation_error, 
+        'aria-invalid'   => $validation_error ? 'true' : 'false',
         'data-autoclear' => $tag->has_option( 'autoclear' ),   
         'data-readonly'  => $tag->has_option( 'readonly' ),        
     ); 
+
+	if ( $tag->is_required() ) {
+		$atts['aria-required'] = 'true';
+	}
+
+	if ( $validation_error && function_exists( 'wpcf7_get_validation_error_reference' ) ) {
+		$atts['aria-describedby'] = wpcf7_get_validation_error_reference( $tag->name );
+	}
           
 	if ( $atts['maxlength'] && $atts['minlength'] && $atts['maxlength'] < $atts['minlength'] ) {
 		unset( $atts['maxlength'], $atts['minlength'] );
@@ -129,7 +145,7 @@ function wpcf7mf_mask_shortcode_handler( $tag ) {
     // set tag type
 	if ( $tag->has_option( 'type' ) ) {
         $atts['type'] = $tag->get_option( 'type', '[-0-9a-zA-Z]+', true );   
-	} elseif ( $mask && ! strrpos( $mask, WPCF7MF_MASK_ANY, 1 ) ) { // $mask is numeric type?     
+	} elseif ( $mask ) { // a mask only accepts digits
         $atts['type'] = 'tel';        	   
 	}        
     
@@ -139,8 +155,8 @@ function wpcf7mf_mask_shortcode_handler( $tag ) {
 	$atts = wpcf7_format_atts( $atts );
 
 	$html = sprintf(
-		'<span class="wpcf7-form-control-wrap %1$s"><input %2$s />%3$s</span>',
-		sanitize_html_class( $tag->name ), $atts, $validation_error 
+		'<span class="wpcf7-form-control-wrap %1$s" data-name="%2$s"><input %3$s />%4$s</span>',
+		sanitize_html_class( $tag->name ), esc_attr( $tag->name ), $atts, $validation_error 
     );        
 
 	return $html;
@@ -266,6 +282,18 @@ function wpcf7mf_add_tag_generator_field() {
 	if ( ! class_exists( 'WPCF7_TagGenerator' ) ) return;
 
 	$tag_generator = WPCF7_TagGenerator::get_instance();
+
+	// Contact Form 7 6.0 and later
+	if ( class_exists( 'WPCF7_TagGeneratorGenerator' ) ) {
+		$tag_generator->add(
+			'mask',
+			__( 'mask field', 'cf7-phone-mask-field' ),
+			'wpcf7mf_tag_generator_panel',
+			array( 'version' => '2' )
+		);
+		return;
+	}
+
 	$tag_generator->add( 
         'mask', 
         __( 'mask field', 'cf7-phone-mask-field' ),
@@ -273,10 +301,66 @@ function wpcf7mf_add_tag_generator_field() {
     );
 }
 
+/**
+ * Панель генератора тегов для Contact Form 7 6.0 и новее
+ * Tag generator panel for Contact Form 7 6.0 and later
+ * @version 1.0
+**/
+function wpcf7mf_tag_generator_panel( $contact_form, $options ) {
+	$tgg = new WPCF7_TagGeneratorGenerator( $options['content'] );
+	$ref = $options['content'];
+
+?>
+<header class="description-box">
+	<h3><?php esc_html_e( 'Mask field form-tag generator', 'cf7-phone-mask-field' ); ?></h3>
+	<p><?php esc_html_e( 'Generate a form-tag for a single-line plain text input field in which you can set the input mask.', 'cf7-phone-mask-field' ); ?></p>
+</header>
+
+<div class="control-box">
+	<?php
+		$tgg->print( 'field_type', array(
+			'with_required'  => true,
+			'select_options' => array(
+				'mask' => __( 'mask field', 'cf7-phone-mask-field' ),
+			),
+		) );
+
+		$tgg->print( 'field_name' );
+	?>
+
+	<fieldset>
+		<legend id="<?php echo esc_attr( $ref . '-mask-legend' ); ?>"><?php esc_html_e( 'Mask', 'cf7-phone-mask-field' ); ?></legend>
+		<input type="text" data-wpcf7mf="mask" aria-labelledby="<?php echo esc_attr( $ref . '-mask-legend' ); ?>" /><br />
+		<?php echo wp_kses( __( 'Enter the mask for this field. <br /><code>Example: +_ (___) ___-__-__</code>', 'cf7-phone-mask-field' ), array( 'br' => array(), 'code' => array() ) ); ?>
+	</fieldset>
+
+	<fieldset>
+		<legend id="<?php echo esc_attr( $ref . '-placeholder-legend' ); ?>"><?php esc_html_e( 'Placeholder', 'cf7-phone-mask-field' ); ?></legend>
+		<input type="text" data-wpcf7mf="placeholder" aria-labelledby="<?php echo esc_attr( $ref . '-placeholder-legend' ); ?>" />
+	</fieldset>
+
+	<?php // Contact Form 7 reads one value per line from here. Filled in by tag-generator.js. ?>
+	<textarea data-tag-part="value" style="display: none;"></textarea>
+
+	<?php
+		$tgg->print( 'id_attr' );
+		$tgg->print( 'class_attr' );
+	?>
+</div>
+
+<footer class="insert-box">
+	<?php
+		$tgg->print( 'insert_box_content' );
+		$tgg->print( 'mail_tag_tip' );
+	?>
+</footer>
+<?php
+}
+
 
 /**
- * Функция генерирования поля
- * Function generating new field
+ * Функция генерирования поля (Contact Form 7 до версии 6.0)
+ * Function generating new field (Contact Form 7 before 6.0)
  * @version 1.1
 **/
 function wpcf7mf_tag_generator_field( $contact_form , $args = '' ){
@@ -340,7 +424,7 @@ function wpcf7mf_tag_generator_field( $contact_form , $args = '' ){
 </div>
 
 <div class="insert-box">
-	<input type="text" name="<?php echo $type; ?>" class="tag code" readonly="readonly" onfocus="this.select()" />
+	<input type="text" name="<?php echo esc_attr( $type ); ?>" class="tag code" readonly="readonly" onfocus="this.select()" />
 
 	<div class="submitbox">
 	   <input type="button" class="button button-primary insert-tag" value="<?php echo esc_attr( __( 'Insert Tag', 'contact-form-7' ) ); ?>" />
