@@ -1,0 +1,4 @@
+# Keep the plugin files byte for byte as they ship on WordPress.org.
+cf7-phone-mask-field/** -text
+*.png binary
+*.zip binary
